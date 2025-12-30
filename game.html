@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Math Candy Pop 🍭 Mobile</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: "Comic Sans MS", cursive;
+    background: linear-gradient(180deg, #ffd1dc, #c1e1ff, #e6d9ff);
+    overflow: hidden;
+}
+
+#game {
+    width: 100vw;
+    height: 100vh;
+    text-align: center;
+    color: white;
+    padding: 14px;
+    position: relative;
+}
+
+/* TITLE */
+h1 {
+    font-size: 1.7rem;
+    margin: 8px 0;
+}
+
+/* CHARACTER */
+#character {
+    font-size: 90px;
+    margin: 10px 0;
+    animation: bounce 1.5s infinite;
+}
+
+@keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-14px); }
+}
+
+/* SHAKE */
+.shake {
+    animation: shake 0.3s;
+}
+
+@keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    50% { transform: translateX(8px); }
+    75% { transform: translateX(-8px); }
+    100% { transform: translateX(0); }
+}
+
+/* QUESTION */
+#question {
+    font-size: 2.3rem;
+    margin: 14px 0;
+}
+
+/* BUTTONS */
+.buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 8px;
+}
+
+button {
+    padding: 18px;
+    font-size: 1.6rem;
+    border: none;
+    border-radius: 22px;
+    background: rgba(255,255,255,0.92);
+    color: #555;
+}
+
+button:active {
+    transform: scale(0.95);
+}
+
+/* INFO */
+#info {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    font-size: 0.9rem;
+    text-align: right;
+}
+</style>
+</head>
+
+<body>
+<div id="game">
+    <h1>🍭 Math Candy Pop 🍭</h1>
+
+    <div id="character">🍬</div>
+
+    <div id="question">?</div>
+
+    <div class="buttons" id="buttons"></div>
+
+    <div id="info">
+        ⭐ <span id="score">0</span><br>
+        ⏰ <span id="time">12</span>
+    </div>
+</div>
+
+<script>
+/* ===== SOUND (PASTEL) ===== */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(freq, dur) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.value = 0.15;
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+}
+
+const soundCorrect = () => playSound(900, 0.15);
+const soundWrong   = () => playSound(220, 0.25);
+
+/* ===== GAME LOGIC ===== */
+let score = 0;
+let time = 12;
+let timer;
+let correctAnswer;
+
+const game = document.getElementById("game");
+const qEl = document.getElementById("question");
+const btns = document.getElementById("buttons");
+const scoreEl = document.getElementById("score");
+const timeEl = document.getElementById("time");
+
+function generateQuestion() {
+    const type = Math.floor(Math.random() * 3);
+    let q, a;
+
+    if (type === 0) {
+        // PECahan
+        let x = Math.floor(Math.random()*9)+1;
+        let y = Math.floor(Math.random()*9)+1;
+        q = `${x}/${y} + ${y}/${y}`;
+        a = (x + y) / y;
+    }
+    else if (type === 1) {
+        // PERPANGKATAN
+        let n = Math.floor(Math.random()*6)+2;
+        q = `${n}²`;
+        a = n * n;
+    }
+    else {
+        // AKAR
+        let roots = [9, 16, 25, 36, 49, 64];
+        let r = roots[Math.floor(Math.random()*roots.length)];
+        q = `√${r}`;
+        a = Math.sqrt(r);
+    }
+
+    correctAnswer = a;
+    qEl.textContent = q;
+
+    let options = [a];
+    while (options.length < 4) {
+        let w = a + Math.floor(Math.random()*6 - 3);
+        if (!options.includes(w)) options.push(w);
+    }
+
+    options.sort(() => Math.random() - 0.5);
+    btns.innerHTML = "";
+
+    options.forEach(v => {
+        const btn = document.createElement("button");
+        btn.textContent = v;
+        btn.onclick = () => checkAnswer(v);
+        btns.appendChild(btn);
+    });
+
+    resetTimer();
+}
+
+function checkAnswer(v) {
+    if (v === correctAnswer) {
+        score += 10;
+        scoreEl.textContent = score;
+        soundCorrect();
+    } else {
+        game.classList.add("shake");
+        soundWrong();
+        setTimeout(() => game.classList.remove("shake"), 300);
+    }
+    generateQuestion();
+}
+
+function resetTimer() {
+    clearInterval(timer);
+    time = 12;
+    timeEl.textContent = time;
+
+    timer = setInterval(() => {
+        time--;
+        timeEl.textContent = time;
+        if (time === 0) gameOver();
+    }, 1000);
+}
+
+function gameOver() {
+    clearInterval(timer);
+    alert("Game Over 💔\nScore kamu: " + score);
+    score = 0;
+    scoreEl.textContent = score;
+    generateQuestion();
+}
+
+generateQuestion();
+</script>
+</body>
+</html>
